@@ -1,0 +1,14 @@
+digraph G { graph [fontname="DejaVu Sans", fontsize=11, dpi=220, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.32];
+node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded", color="black", penwidth=1.2, margin="0.18,0.07"];
+edge  [fontname="DejaVu Sans", fontsize=10, color="black", arrowsize=0.7, penwidth=1.1]; rankdir=TB; nodesep=0.5; ranksep=0.35;
+ pdf [label="PDF resmi", shape=note, style=""];
+ nb [label="Notebook\n01_model_exponential_smoothing.ipynb\n(ekstraksi, evaluasi, ramalan)"];
+ pkl [label="holt_winters_wisman.pkl\n(ForecastBundle)", shape=cylinder, style=""];
+ app [label="Aplikasi Streamlit"];
+ sim [label="Simulasi α, β, γ,\nhorizon, skenario"];
+ up [label="Unggah CSV/XLSX\n(periode, wisman)", shape=parallelogram, style=""];
+ val [label="validate_dataframe()\nkolom, format, urutan,\nminimal 24 bulan"];
+ rt [label="Latih ulang\nbuild_bundle()"];
+ pdf->nb->pkl; pkl->app [label=" default"]; {rank=same; pdf; nb; pkl} {rank=same; up; val} app->sim; up->val; val->rt; rt->app [label=" model baru"];
+ subgraph cluster_s { label="src/es_models.py & src/data_source.py"; style=dashed; fontname="DejaVu Sans"; fontsize=10; val; rt; }
+}

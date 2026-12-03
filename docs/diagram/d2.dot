@@ -1,0 +1,12 @@
+digraph G { graph [fontname="DejaVu Sans", fontsize=11, dpi=220, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.32];
+node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded", color="black", penwidth=1.2, margin="0.18,0.07"];
+edge  [fontname="DejaVu Sans", fontsize=10, color="black", arrowsize=0.7, penwidth=1.1]; rankdir=TB; nodesep=0.4; ranksep=0.3;
+ url [label="URL resmi Disparda Bali\ncloud-ng.baliprov.go.id/disparda/\nbuku-statistik-pariwisata-tahun-2025.pdf", shape=note, style=""];
+ dl [label="download_pdf()\nsimpan ke data/raw/"];
+ t5 [label="parse_tabel5()\nbaca hlm. 24–25\nbaris per baris\nsampai baris TOTAL"];
+ v1 [label="Cek 1\nΣ 12 bulan = TOTAL\n(5 tahun)"];
+ v2 [label="Cek 2 (Tabel 6, hlm. 27–29)\nudara + laut = total\n(60 bulan)"];
+ pv [label="Provenance\nURL · SHA-256 · halaman\nhasil cek · waktu", shape=note, style=""];
+ out [label="CSV hasil ekstraksi\n+ meta.json", shape=cylinder, style=""];
+ url->dl->t5; t5->v1->v2; v2->out; v2->pv [style=dashed]; pv->out [style=dashed]; {rank=same; url; dl; t5} {rank=same; v1; v2} {rank=same; pv; out}
+}

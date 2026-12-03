@@ -1,0 +1,6 @@
+digraph G { graph [fontname="DejaVu Sans", fontsize=11, dpi=220, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.32];
+node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded", color="black", penwidth=1.2, margin="0.18,0.07"];
+edge  [fontname="DejaVu Sans", fontsize=10, color="black", arrowsize=0.7, penwidth=1.1]; rankdir=TB; nodesep=0.1;
+ node [shape=record, style="", fontsize=11];
+ tl [label="{2021|Penutupan\n(total 51)\nDIBUANG} | {2022|Pemulihan\n(3 → 377.276)\nDIBUANG} | {2023|Inisialisasi\nL₀, T₀, S awal} | {2024|Evaluasi\nin-sample} | {2025|Evaluasi in-sample\n& uji holdout} | {2026|Ramalan\n(uji: data aktual\nJul–Sep)}"];
+}

@@ -1,0 +1,27 @@
+{
+  "url": "https://cloud-ng.baliprov.go.id/disparda/buku-statistik-pariwisata-tahun-2025.pdf",
+  "file": "buku-statistik-pariwisata-tahun-2025.pdf",
+  "sha256": "ab8921ad753266bd0595aa368b75c497ea8dc363987168d7b360d75fb82e8db3",
+  "size_bytes": 4333361,
+  "pages_tabel5": [
+    24,
+    25
+  ],
+  "pages_tabel6": [
+    27,
+    28,
+    29
+  ],
+  "checks": {
+    "total_tabel5_cocok": true,
+    "tabel6_cocok": "60/60",
+    "total_per_tahun": {
+      "2021": 51,
+      "2022": 2155747,
+      "2023": 5273258,
+      "2024": 6333360,
+      "2025": 6948754
+    }
+  },
+  "extracted_at": "2026-12-03 20:07:24"
+}

@@ -1,0 +1,26 @@
+digraph G { graph [fontname="DejaVu Sans", fontsize=11, dpi=220, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.32];
+node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded", color="black", penwidth=1.2, margin="0.18,0.07"];
+edge  [fontname="DejaVu Sans", fontsize=10, color="black", arrowsize=0.7, penwidth=1.1]; rankdir=TB; nodesep=0.3; ranksep=0.45;
+ node [width=1.9];
+ start [label="Mulai", shape=ellipse, width=1.0];
+ a [label="Identifikasi masalah\nfluktuasi kunjungan\nwisman bulanan"];
+ b [label="Unduh PDF resmi\nBuku Statistik\nPariwisata Bali 2025"];
+ c [label="Ekstraksi Tabel 5\n(2021–2025,\n60 bulan)"];
+ d [label="Data valid?\n(total & cek\nsilang Tabel 6)", shape=diamond, style="", margin="0.02,0.02"];
+ x [label="Hentikan &\nperiksa sumber", style="rounded,dashed", width=1.4];
+ e [label="Penentuan periode\n2021–2022 dibuang;\n2023–2025 dipakai"];
+ f [label="Eksplorasi data\n(level, tren, musim)"];
+ g [label="Pemodelan bertingkat\nSES → Holt →\nHolt-Winters aditif"];
+ h [label="Evaluasi in-sample\n2024–2025 &\nholdout 2025"];
+ i [label="Pilih model &\nparameter terbaik"];
+ j [label="Ramalan 2026 &\nuji data aktual 2026"];
+ k [label="Simpan model (pickle)\n→ aplikasi Streamlit"];
+ end [label="Selesai", shape=ellipse, width=1.0];
+ {rank=same; start; a; b; c}
+ {rank=same; g; f; e; d; x}
+ {rank=same; h; i; j; k; end}
+ start->a->b->c; c->d;
+ e->d [dir=back, xlabel="ya "]; f->e [dir=back]; g->f [dir=back];
+ d->x [label=" tidak"];
+ g->h; h->i->j->k->end;
+}

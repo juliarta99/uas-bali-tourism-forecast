@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peramalan Wisman Bali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jelas, akademik tapi hidup — untuk diskusi tim & dosen
+   IDEA: papan kedatangan bandara Ngurah Rai yang bisa "meramal"
+   PICTURE: grafik besar 2023–2025 + ramalan 2026 di band laut malam
+   COLOUR and TYPE: laut dalam #0b3d4d dominan, biru laut pendukung, oranye senja aksen; Plus Jakarta Sans
+   LAYOUT: band hero penuh, navigasi bagian, lalu bab-bab mengikuti alur laporan */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a171c);--ink:light-dark(#10222a,#e6eff1);--mut:light-dark(#4f6670,#9db3bb);--line:light-dark(#d7e3e7,#21363e);--panel:light-dark(#eef5f7,#11242b);--sea:light-dark(#0e6b86,#5cc3dd);--deep:#0b3d4d;--sun:#f2643a;--sunsoft:light-dark(#fde3d9,#4a2418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,4.4vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700;line-height:1.3}
+p{max-width:70ch;margin:0 0 1em}
+.mut{color:var(--mut)}
+.small{font-size:13.5px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.95em}
+html{scroll-padding-top:72px}
+/* hero */
+.hero{background:var(--deep);color:#eaf6f9}
+.hero .kick{color:#9fd3e0;font-weight:500;margin-bottom:10px}
+.hero p{color:#c8e2e9}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 8px}
+.kpi{border-top:2px solid #2d6c7f;padding-top:10px}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;color:#fff;white-space:nowrap}
+.kpi span{font-size:13.5px;color:#a8cbd5}
+.kpi.hot b{color:#ff9a72}
+.hero .fig{min-height:clamp(300px,42vw,440px);margin-top:18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin-top:10px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+/* nav */
+nav.scroll{display:flex;gap:4px;padding:8px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:14.5px;font-weight:500}
+nav a:hover,nav a:focus-visible{background:var(--panel);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+/* grids */
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border-radius:12px;padding:18px}
+.card h3{margin-bottom:.4em}
+.card ul,.card ol{margin:0;padding-left:1.2em}
+.alt{background:var(--panel)}
+.alt .card{background:var(--bg)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700;font-size:13.5px;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.best td{background:var(--sunsoft);font-weight:700}
+/* heatmap */
+.heat{display:grid;grid-template-columns:52px repeat(12,minmax(0,1fr));gap:3px;font-size:12.5px}
+.heat div{padding:10px 2px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+.heat .h{color:var(--mut);font-weight:700;padding:4px 2px}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;counter-reset:s}
+.flow div{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 12px;font-size:14px}
+.flow b{display:block;font-size:15px;margin-bottom:4px}
+.flow div::after{content:"→";position:absolute;right:-10px;top:50%;transform:translateY(-50%);color:var(--sun);font-weight:800}
+.flow div:last-child::after{content:none}
+.flow .key{border-color:var(--sun);border-width:2px}
+/* formula */
+.f{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border-left:3px solid var(--sea);padding:12px 14px;border-radius:6px;font-size:14.5px;line-height:1.7;margin:10px 0 14px}
+.alt .f{background:var(--bg)}
+/* weight bars */
+.wrow{display:grid;grid-template-columns:70px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:13.5px;margin:4px 0}
+.wbar{height:16px;background:var(--sea);border-radius:3px;transition:width .25s}
+.wrow:first-child .wbar{background:var(--sun)}
+/* controls */
+.ctrl{display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.btn.pri{background:var(--sun);border-color:var(--sun);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+label.sl{display:grid;grid-template-columns:150px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:15px}
+label.sl.off{opacity:.35}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
+.met{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.met div{background:var(--bg);border-radius:10px;padding:12px}
+.met b{display:block;font-size:clamp(20px,2.4vw,28px);font-weight:800;white-space:nowrap}
+.met span{font-size:13px;color:var(--mut)}
+.lab{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px}
+.lab .fig{min-height:380px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.mini .fig{min-height:170px}
+.mini h3{font-size:15px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sunsoft);color:light-dark(#9a3412,#ffb59a)}
+.note{font-size:13.5px;color:var(--mut);margin-top:8px}
+.verdict{font-size:clamp(18px,2vw,22px);font-weight:700;color:var(--sea)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow div::after{content:none}.lab{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g2,.g4,.mini,.kpis{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.met{grid-template-columns:repeat(3,minmax(0,1fr))}label.sl{grid-template-columns:110px minmax(0,1fr) 40px}.heat{font-size:10.5px;grid-template-columns:38px repeat(12,minmax(0,1fr))}.heat div{padding:8px 0}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.wbar{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="kick">UAS Pemodelan dan Simulasi · Model Runtun Waktu: Exponential Smoothing</div>
+  <h1>Holt-Winters meramal ±6,89 juta wisman ke Bali pada 2026, dengan kesalahan rata-rata 7,3%</h1>
+  <p>Kedatangan wisman ke Bali naik tiap tahun dan selalu memuncak di bulan Juli. Kami membandingkan tiga model Exponential Smoothing pada data resmi 36 bulan (2023–2025), lalu memakai model terbaik untuk meramal 2026.</p>
+  <div class="kpis">
+   <div class="kpi"><b>6.948.754</b><span>wisman 2025 (+9,7% dari 2024)</span></div>
+   <div class="kpi"><b>Juli</b><span>selalu jadi puncak kunjungan</span></div>
+   <div class="kpi hot"><b>7,3%</b><span>MAPE Holt-Winters (SES 10,1%)</span></div>
+   <div class="kpi"><b>6.893.127</b><span>total ramalan 2026</span></div>
+  </div>
+  <div class="fig" id="heroFig"><svg aria-label="Grafik data wisman 2023 sampai 2025 dan ramalan 2026"></svg></div>
+  <div class="legend"><span><i style="background:#fff"></i>Data aktual BPS (2023–2025)</span><span><i style="background:#f2643a"></i>Ramalan Holt-Winters 2026</span><span><i style="background:#2d6c7f;height:10px"></i>Area ramalan</span></div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Bagian">
+ <a href="#masalah">Masalah</a><a href="#data">Data</a><a href="#alur">Alur</a><a href="#cara-kerja">Cara kerja ES</a><a href="#lab">Lab interaktif</a><a href="#hitung">Perhitungan manual</a><a href="#evaluasi">Evaluasi</a><a href="#ramalan">Ramalan 2026</a><a href="#analisa">Analisa</a><a href="#sumber">Sumber</a>
+</nav>
+
+<section class="band" id="masalah"><div class="wrap">
+ <h2>Masalahnya: musim ramai dan sepi datang tiap tahun, tapi tanpa angka pasti</h2>
+ <p>Pariwisata adalah tulang punggung ekonomi Bali. Hotel, bandara, pemerintah, dan UMKM butuh perkiraan jumlah wisman <em>per bulan</em> untuk menyiapkan kamar, staf, penerbangan, dan anggaran promosi. Kalau salah perkiraan, terjadi kelebihan atau kekurangan kapasitas.</p>
+ <div class="g4">
+  <div class="card"><h3>Rumusan masalah</h3><ol><li>Seperti apa pola tren dan musim wisman 2023–2025?</li><li>Model ES mana yang paling akurat?</li><li>Berapa ramalan per bulan di 2026?</li></ol></div>
+  <div class="card"><h3>Tujuan</h3><ul><li>Mengurai level, tren, dan musim</li><li>Membandingkan MAE, RMSE, MAPE</li><li>Meramal Jan–Des 2026</li></ul></div>
+  <div class="card"><h3>Batasan</h3><ul><li>Hanya wisman langsung ke Bali</li><li>Data 2023–2025 (2020–2022 terdistorsi COVID)</li><li>Faktor luar tidak dimodelkan</li></ul></div>
+  <div class="card"><h3>Pihak yang terbantu</h3><ul><li>Hotel &amp; vila</li><li>Bandara Ngurah Rai</li><li>Pemprov &amp; Dinas Pariwisata</li><li>UMKM pariwisata</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="data"><div class="wrap">
+ <h2>Datanya: 36 bulan dari BPS, dengan pola musim yang terlihat jelas</h2>
+ <p>Makin gelap warnanya, makin banyak wisman. Kolom Juli selalu paling gelap, sedangkan Februari dan November paling terang. Inilah <strong>komponen musim</strong> yang harus ditangkap model.</p>
+ <div class="heat" id="heat" role="img" aria-label="Heatmap kunjungan per bulan dan tahun"></div>
+ <p class="note">Angka dalam ribu kunjungan. Sumber: Dinas Pariwisata Provinsi Bali, Statistik Pariwisata 2025, Tabel 5 (data BPS Provinsi Bali).</p>
+ <div class="g2" style="margin-top:24px">
+  <div class="scroll"><table class="stack" id="dataTable"></table></div>
+  <div>
+   <h3>Tiga komponen di dalam data</h3>
+   <table class="stack"><thead><tr><th>Komponen</th><th>Bukti</th><th>Model yang menangkap</th></tr></thead><tbody>
+    <tr><td><b>Level</b></td><td>Rata-rata 2023 ≈ 439 ribu/bulan</td><td>SES, Holt, Holt-Winters</td></tr>
+    <tr><td><b>Tren</b></td><td>Rata-rata naik ke 528 ribu (2024) lalu 579 ribu (2025)</td><td>Holt, Holt-Winters</td></tr>
+    <tr><td><b>Musim</b></td><td>Puncak Juli, lembah Februari &amp; November, berulang tiap 12 bulan</td><td><span class="tag">hanya Holt-Winters</span></td></tr>
+   </tbody></table>
+   <p class="note">Dugaan awal: karena ada tren dan musim, Holt-Winters seharusnya paling akurat. Dugaan ini dibuktikan di bagian Evaluasi.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="alur"><div class="wrap">
+ <h2>Alur penyelesaian</h2>
+ <div class="flow">
+  <div><b>1. Masalah</b>Fluktuasi wisman bulanan</div>
+  <div><b>2. Data</b>BPS/Disparda 2023–2025</div>
+  <div><b>3. Eksplorasi</b>Plot, cek tren &amp; musim</div>
+  <div class="key"><b>4. Tiga model</b>SES · Holt · Holt-Winters</div>
+  <div><b>5. Evaluasi</b>MAE, RMSE, MAPE</div>
+  <div><b>6. Ramalan</b>Jan–Des 2026</div>
+  <div><b>7. Analisa</b>Bandingkan dengan data 2026</div>
+ </div>
+</div></section>
+
+<section class="band alt" id="cara-kerja"><div class="wrap">
+ <h2>Cara kerja Exponential Smoothing: data baru diberi bobot lebih besar</h2>
+ <div class="g2">
+  <div>
+   <p>Ramalan bulan depan adalah <strong>rata-rata tertimbang</strong> dari semua data masa lalu. Bulan terbaru diberi bobot α, lalu setiap bulan sebelumnya bobotnya dikali (1−α) lagi. Karena bobotnya turun berlipat, metode ini disebut <em>eksponensial</em>.</p>
+   <div class="f">F(t+1) = α·Y(t) + (1−α)·F(t)<br>= α·Y(t) + α(1−α)·Y(t−1) + α(1−α)²·Y(t−2) + …</div>
+   <p>Geser α untuk melihat perubahan bobotnya. Kalau α besar, model "pelupa" dan cepat bereaksi. Kalau α kecil, model "pengingat" dan hasilnya halus.</p>
+   <label class="sl"><span>α (alpha)</span><input type="range" id="wA" min="0.05" max="0.95" step="0.05" value="0.3"><output id="wAo">0,30</output></label>
+   <h3 style="margin-top:22px">Tiga tingkatan model</h3>
+   <div class="f">SES          : Ramalan = Level<br>Holt         : Ramalan = Level + Tren<br>Holt-Winters : Ramalan = Level + Tren + Musim</div>
+   <p class="small mut">Setiap komponen diperbarui dengan prinsip yang sama: <b>nilai baru = bobot × informasi baru + (1 − bobot) × nilai lama</b>. Bobotnya: α untuk level, β untuk tren, γ untuk musim.</p>
+  </div>
+  <div class="card">
+   <h3>Bobot tiap bulan untuk ramalan berikutnya</h3>
+   <div id="weights"></div>
+   <p class="note" id="wNote"></p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="lab"><div class="wrap">
+ <h2>Lab interaktif: ubah model dan parameter, lalu lihat errornya</h2>
+ <p>Semua perhitungan berjalan langsung di halaman ini dengan rumus yang sama seperti di laporan. Error dihitung pada periode yang sama untuk semua model (Jan 2024 – Des 2025) supaya perbandingannya adil.</p>
+ <div class="lab">
+  <div class="ctrl card">
+   <div class="seg" role="group" aria-label="Pilih model">
+    <button data-m="ses" aria-pressed="false">SES</button><button data-m="holt" aria-pressed="false">Holt</button><button data-m="hw" aria-pressed="true">Holt-Winters</button>
+   </div>
+   <label class="sl" id="lA"><span>α level</span><input type="range" id="pA" min="0.1" max="0.9" step="0.1" value="0.3"><output id="oA"></output></label>
+   <label class="sl" id="lB"><span>β tren</span><input type="range" id="pB" min="0.1" max="0.9" step="0.1" value="0.1"><output id="oB"></output></label>
+   <label class="sl" id="lG"><span>γ musim</span><input type="range" id="pG" min="0.1" max="0.9" step="0.1" value="0.3"><output id="oG"></output></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="grid">Cari parameter terbaik</button><button class="btn" id="reset">Kembali ke 0,3 / 0,1 / 0,3</button></div>
+   <div class="met"><div><span>MAE</span><b id="mMAE"></b></div><div><span>RMSE</span><b id="mRMSE"></b></div><div><span>MAPE</span><b id="mMAPE"></b></div></div>
+   <p class="note" id="mNote"></p>
+  </div>
+  <div>
+   <div class="fig" id="labFig"><svg aria-label="Grafik data aktual dan hasil model"></svg></div>
+   <div class="legend"><span><i style="background:var(--ink)"></i>Aktual</span><span><i style="background:var(--sea)"></i>Ramalan model (in-sample)</span><span><i style="background:var(--sun)"></i>Ramalan 2026</span></div>
+  </div>
+ </div>
+ <div class="mini" id="mini">
+  <div><h3>Level L(t)</h3><div class="fig" id="fL"><svg aria-label="Grafik level"></svg></div></div>
+  <div><h3>Tren T(t) per bulan</h3><div class="fig" id="fT"><svg aria-label="Grafik tren"></svg></div></div>
+  <div><h3>Indeks musim S(t)</h3><div class="fig" id="fS"><svg aria-label="Grafik musim"></svg></div></div>
+ </div>
+ <p class="note" id="miniNote"></p>
+ <details><summary>Tabel iterasi lengkap untuk parameter saat ini</summary><div class="scroll"><table id="iterTable"></table></div></details>
+</div></section>
+
+<section class="band alt" id="hitung"><div class="wrap">
+ <h2>Perhitungan manual</h2>
+ <div class="g2">
+  <div>
+   <h3>Model 1 — Single Exponential Smoothing (α = 0,3)</h3>
+   <div class="f">F(t+1) = α·Y(t) + (1−α)·F(t),  F(1) = Y(1)</div>
+   <div class="f">F(Mar 23) = 0,3(323.510) + 0,7(331.785) = <b>329.302,50</b><br>F(Apr 23) = 0,3(370.695) + 0,7(329.302,5) = <b>341.720,25</b><br>F(Mei 23) = 0,3(411.510) + 0,7(341.720,25) = <b>362.657,18</b><br>…<br>F(Jan 26) = 0,3(572.668) + 0,7(580.625,17) = <b>578.238,02</b></div>
+   <p class="small">Kelemahan: ramalan selalu tertinggal saat data naik, dan ramalan 2026 datar di angka 578.238 untuk semua bulan.</p>
+   <h3>Model 2 — Holt (α = 0,3; β = 0,1)</h3>
+   <div class="f">L(t) = α·Y(t) + (1−α)[L(t−1) + T(t−1)]<br>T(t) = β[L(t) − L(t−1)] + (1−β)T(t−1)<br>F(t+h) = L(t) + h·T(t)</div>
+   <div class="f">Awal: L = 331.785; T = 323.510 − 331.785 = −8.275<br>Mar 23: F = 323.510 − 8.275 = <b>315.235</b><br>L = 0,3(370.695) + 0,7(315.235) = <b>331.873</b><br>T = 0,1(331.873 − 323.510) + 0,9(−8.275) = <b>−6.611,2</b></div>
+   <p class="small">Kelemahan: tren sudah tertangkap, tapi musim belum. Juli selalu diramal terlalu rendah, Februari dan November terlalu tinggi.</p>
+  </div>
+  <div>
+   <h3>Model 3 — Holt-Winters aditif (α = 0,3; β = 0,1; γ = 0,3; m = 12)</h3>
+   <div class="f">L(t) = α[Y(t) − S(t−12)] + (1−α)[L(t−1) + T(t−1)]<br>T(t) = β[L(t) − L(t−1)] + (1−β)T(t−1)<br>S(t) = γ[Y(t) − L(t)] + (1−γ)S(t−12)<br>F(t+h) = L(t) + h·T(t) + S(t−12+h)</div>
+   <p class="small"><b>Inisialisasi dari 2023:</b> L₀ = rata-rata 2023 = 439.438,17 · T₀ = (527.780 − 439.438,17)/12 = 7.361,82 · S(bulan) = Y 2023 − L₀</p>
+   <div class="scroll"><table class="stack" id="initS"></table></div>
+   <div class="f"><b>Januari 2024</b> (Y = 420.037)<br>F = 439.438,17 + 7.361,82 − 107.653,17 = <b>339.146,82</b><br>L = 0,3(420.037 + 107.653,17) + 0,7(446.799,99) = <b>471.067,04</b><br>T = 0,1(471.067,04 − 439.438,17) + 0,9(7.361,82) = <b>9.788,52</b><br>S_Jan = 0,3(420.037 − 471.067,04) + 0,7(−107.653,17) = <b>−90.666,23</b></div>
+   <div class="f"><b>Februari 2024</b> (Y = 455.277)<br>F = 471.067,04 + 9.788,52 − 115.928,17 = <b>364.927,39</b><br>L = 0,3(455.277 + 115.928,17) + 0,7(480.855,56) = <b>507.960,45</b><br>T = 0,1(507.960,45 − 471.067,04) + 0,9(9.788,52) = <b>12.499,01</b><br>S_Feb = 0,3(455.277 − 507.960,45) + 0,7(−115.928,17) = <b>−96.954,75</b></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="evaluasi"><div class="wrap">
+ <h2>Evaluasi: Holt-Winters paling akurat karena hanya model ini yang paham musim</h2>
+ <div class="g2">
+  <div>
+   <div class="f">MAE  = (1/n) Σ |Y − F|<br>RMSE = √[(1/n) Σ (Y − F)²]<br>MAPE = (100%/n) Σ |Y − F| / Y</div>
+   <p class="small mut">Kriteria MAPE (Lewis, 1982): di bawah 10% sangat baik · 10–20% baik · 20–50% cukup · di atas 50% buruk.</p>
+   <div class="scroll"><table class="stack" id="evalTable"></table></div>
+   <p class="note">Semua angka dihitung pada periode Jan 2024 – Des 2025 (n = 24).</p>
+  </div>
+  <div>
+   <h3>MAPE tiap model (makin pendek makin baik)</h3>
+   <div id="mapeBars"></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="ramalan"><div class="wrap">
+ <h2>Ramalan 2026: puncak tetap di Juli, sekitar 673 ribu wisman</h2>
+ <div class="g2">
+  <div>
+   <div class="f">Nilai akhir Des 2025: L = 571.447,32 · T = 1.026,97<br>F(Jul 26) = 571.447,32 + 7(1.026,97) + 94.051,58 = <b>672.688</b></div>
+   <div class="scroll"><table class="stack" id="fcTable"></table></div>
+  </div>
+  <div class="fig" id="fcFig" style="min-height:360px"><svg aria-label="Perbandingan aktual 2025 dan ramalan 2026"></svg></div>
+ </div>
+</div></section>
+
+<section class="band" id="analisa"><div class="wrap">
+ <h2>Analisa, keterbatasan, dan rekomendasi</h2>
+ <div class="g4">
+  <div class="card"><h3>Kenapa Holt-Winters menang</h3><p class="small">Data punya level, tren, dan musim, dan hanya Holt-Winters yang memodelkan ketiganya. SES dan Holt selalu tertinggal di bulan puncak dan kebablasan di bulan sepi.</p></div>
+  <div class="card"><h3>Pertumbuhan melambat</h3><p class="small">Komponen tren T turun dari ±12 ribu/bulan (awal 2024) ke ±1 ribu/bulan (akhir 2025). Lonjakan pasca-pandemi mulai mereda.</p></div>
+  <div class="card"><h3>Keterbatasan</h3><p class="small">Data hanya 3 musim, dan satu musim habis untuk inisialisasi. Faktor luar seperti visa, pungutan wisman, bencana, dan harga tiket tidak masuk model.</p></div>
+  <div class="card"><h3>Uji dengan data 2026</h3><p class="small">BPS mencatat kunjungan Jan–Sep 2026 secara kumulatif masih di bawah 2025. Arahnya sejalan dengan model (6,89 juta vs 6,95 juta). Data rilis BPS 2026 bisa dipakai sebagai uji out-of-sample.</p></div>
+ </div>
+ <p class="verdict" style="margin-top:24px">Rekomendasi: siapkan kapasitas ekstra untuk Juni–September dan Desember, lalu fokuskan promosi ke Februari–Maret dan November.</p>
+</div></section>
+
+<footer class="band" id="sumber"><div class="wrap small">
+ <h3>Sumber</h3>
+ <ol>
+  <li>Dinas Pariwisata Provinsi Bali, <em>Statistik Pariwisata 2025</em>, Tabel 5. <a href="https://cloud-ng.baliprov.go.id/disparda/buku-statistik-pariwisata-tahun-2025.pdf">disparda.baliprov.go.id</a></li>
+  <li>BPS Provinsi Bali, Berita Resmi Statistik Perkembangan Pariwisata. <a href="https://bali.bps.go.id">bali.bps.go.id</a></li>
+  <li>R. J. Hyndman &amp; G. Athanasopoulos, <em>Forecasting: Principles and Practice</em>, 3rd ed., OTexts, 2021. <a href="https://otexts.com/fpp3/">otexts.com/fpp3</a></li>
+  <li>P. R. Winters, "Forecasting sales by exponentially weighted moving averages," <em>Management Science</em>, 6(3), 1960.</li>
+  <li>C. D. Lewis, <em>Industrial and Business Forecasting Methods</em>, Butterworths, 1982.</li>
+  <li>Antara Bali, "Dalam tiga bulan terakhir kedatangan wisman di Bali meningkat," 2026. <a href="https://bali.antaranews.com/berita/417671/dalam-tiga-bulan-terakhir-kedatangan-wisman-di-bali-meningkat">bali.antaranews.com</a></li>
+ </ol>
+ <p class="mut">Program Studi Informatika, FMIPA Universitas Udayana · Mata kuliah Pemodelan dan Simulasi</p>
+</div></footer>
+
+<script>
+{
+const Y=[331785,323510,370695,411510,439475,478198,541353,522141,508350,461441,403154,481646,420037,455277,469227,503194,544601,520898,625665,616641,593909,559911,472900,551100,529897,450697,470851,591221,602213,637868,697107,682866,635149,594853,483364,572668];
+const BL=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const LAB=[];for(const yr of [23,24,25,26])for(const b of BL)LAB.push(b+" "+yr);
+const fmt=(n,d=0)=>n==null?"–":n.toLocaleString("id-ID",{minimumFractionDigits:d,maximumFractionDigits:d});
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+
+function ses(a){const F=[Y[0]];for(let t=1;t<36;t++)F.push(a*Y[t-1]+(1-a)*F[t-1]);const nx=a*Y[35]+(1-a)*F[35];return{fit:F,fut:Array(12).fill(nx),rows:F.map((f,t)=>({t,f}))}}
+function holt(a,b){let L=Y[0],T=Y[1]-Y[0];const fit=[null],rows=[{t:0,f:null,L,T}];for(let t=1;t<36;t++){const f=L+T;fit.push(f);const Ln=a*Y[t]+(1-a)*(L+T);T=b*(Ln-L)+(1-b)*T;L=Ln;rows.push({t,f,L,T})}return{fit,fut:[...Array(12)].map((_,h)=>L+(h+1)*T),rows}}
+function hw(a,b,g){let L=mean(Y.slice(0,12)),T=(mean(Y.slice(12,24))-L)/12;const S=Y.slice(0,12).map(v=>v-L),fit=Array(12).fill(null),rows=[];for(let t=12;t<36;t++){const s=S[t-12],f=L+T+s;fit.push(f);const Ln=a*(Y[t]-s)+(1-a)*(L+T),Tn=b*(Ln-L)+(1-b)*T;S.push(g*(Y[t]-Ln)+(1-g)*s);L=Ln;T=Tn;rows.push({t,f,L,T,S:S[t]})}return{fit,fut:[...Array(12)].map((_,h)=>L+(h+1)*T+S[24+h]),rows}}
+function metr(fit){let ae=0,se=0,pe=0,n=0;for(let t=12;t<36;t++){const e=Y[t]-fit[t];ae+=Math.abs(e);se+=e*e;pe+=Math.abs(e)/Y[t];n++}return{mae:ae/n,rmse:Math.sqrt(se/n),mape:pe/n*100}}
+const run=(m,a,b,g)=>m==="ses"?ses(a):m==="holt"?holt(a,b):hw(a,b,g);
+
+/* chart */
+const charts=[];
+function chart(id,get){const s=document.querySelector("#"+id+" svg");const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const c=get(),sm=W<520;
+ const m={l:sm?38:58,r:10,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;const N=c.n;
+ const vals=c.series.flatMap(x=>x.data.filter(v=>v!=null));let lo=Math.min(...vals),hi=Math.max(...vals);if(c.zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+ const X=i=>m.l+(N<2?iw/2:i*iw/(N-1)),Yp=v=>m.t+ih-(v-lo)/(hi-lo)*ih;const ink=c.ink||"var(--mut)",grid=c.grid||"var(--line)";
+ let o="";if(c.band!=null)o+=`<rect x="${X(c.band)}" y="${m.t}" width="${X(N-1)-X(c.band)}" height="${ih}" fill="${c.bandFill}" opacity=".55"/>`;
+ const nt=sm?3:5;for(let k=0;k<=nt;k++){const v=lo+(hi-lo)*k/nt,yy=Yp(v);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="${grid}" stroke-width="1"/><text x="${m.l-6}" y="${yy+4}" text-anchor="end" font-size="11.5" fill="${ink}">${c.yf(v)}</text>`}
+ if(c.zero&&lo<0&&hi>0)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yp(0)}" y2="${Yp(0)}" stroke="${ink}" stroke-width="1"/>`;
+ const step=c.xstep?(sm?c.xstep*2:c.xstep):1;for(let i=0;i<N;i+=step)o+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11.5" fill="${ink}">${c.xl(i,sm)}</text>`;
+ for(const se of c.series){let d="",pen=false;se.data.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Yp(v).toFixed(1);pen=true});
+  if(se.bar){se.data.forEach((v,i)=>{if(v==null)return;const bw=Math.max(3,iw/N*.6),y0=Yp(0),y1=Yp(v);o+=`<rect x="${X(i)-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.abs(y1-y0)}" fill="${se.color}" rx="2"/>`});continue}
+  o+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w||2}" ${se.dash?'stroke-dasharray="6 4"':""} stroke-linejoin="round"/>`;
+  if(se.dots)se.data.forEach((v,i)=>{if(v!=null)o+=`<circle cx="${X(i)}" cy="${Yp(v)}" r="${sm?2:2.6}" fill="${se.color}"/>`})}
+ if(c.notes)for(const n of c.notes){if(sm&&n.hideSm)continue;o+=`<text x="${X(n.i)}" y="${Yp(n.v)-10}" text-anchor="${n.anchor||"middle"}" font-size="12" font-weight="700" fill="${n.color}">${n.t}</text>`}
+ s.innerHTML=o};const ro=new ResizeObserver(draw);ro.observe(s);charts.push(draw);return draw}
+const kf=v=>Math.round(v/1000)+"rb";
+
+/* hero */
+const base=hw(.3,.1,.3);
+chart("heroFig",()=>({n:48,band:35.5,bandFill:"#174f61",ink:"#a8cbd5",grid:"#1b5566",yf:kf,xstep:6,xl:(i,sm)=>LAB[i],
+ series:[{data:[...Y,...Array(12).fill(null)],color:"#ffffff",w:2.5,dots:true},{data:[...Array(35).fill(null),Y[35],...base.fut],color:"#f2643a",w:3,dash:true,dots:true}],
+ notes:[{i:6,v:Y[6],t:"Jul 2023",color:"#fff",hideSm:true},{i:18,v:Y[18],t:"Jul 2024",color:"#fff",hideSm:true},{i:30,v:Y[30],t:"Jul 2025",color:"#fff"},{i:42,v:base.fut[6],t:"Jul 2026 ≈ 673rb",color:"#ff9a72",anchor:"end"}]}));
+
+/* heatmap & data table */
+const hi=Math.max(...Y),lo=Math.min(...Y);
+let h='<div class="h"></div>'+BL.map(b=>`<div class="h">${b}</div>`).join("");
+for(let r=0;r<3;r++){h+=`<div class="h">${2023+r}</div>`;for(let c=0;c<12;c++){const v=Y[r*12+c],p=(v-lo)/(hi-lo);const dark=p>.5;h+=`<div style="background:color-mix(in srgb,#0b3d4d ${Math.round(12+p*88)}%,#e6f3f6);color:${dark?"#fff":"#0b3d4d"}" title="${BL[c]} ${2023+r}: ${fmt(v)}">${Math.round(v/1000)}</div>`}}
+document.getElementById("heat").innerHTML=h;
+let dt="<thead><tr><th>Bulan</th><th class='n'>2023</th><th class='n'>2024</th><th class='n'>2025</th></tr></thead><tbody>";
+BL.forEach((b,i)=>dt+=`<tr><td>${b}</td><td class="n">${fmt(Y[i])}</td><td class="n">${fmt(Y[12+i])}</td><td class="n">${fmt(Y[24+i])}</td></tr>`);
+const sum=k=>Y.slice(k*12,k*12+12).reduce((a,b)=>a+b,0);
+dt+=`<tr><td><b>Total</b></td><td class="n"><b>${fmt(sum(0))}</b></td><td class="n"><b>${fmt(sum(1))}</b></td><td class="n"><b>${fmt(sum(2))}</b></td></tr></tbody>`;
+document.getElementById("dataTable").innerHTML=dt;
+
+/* weights */
+const wA=document.getElementById("wA");
+function drawW(){const a=+wA.value;document.getElementById("wAo").textContent=fmt(a,2);let o="",cum=0;for(let k=0;k<8;k++){const w=a*Math.pow(1-a,k);cum+=w;o+=`<div class="wrow"><span>${k===0?"Y(t)":"Y(t−"+k+")"}</span><div><div class="wbar" style="width:${(w/a*100).toFixed(1)}%"></div></div><span style="text-align:right">${fmt(w,3)}</span></div>`}
+ document.getElementById("weights").innerHTML=o;document.getElementById("wNote").textContent=`8 bulan terakhir menyumbang ${fmt(cum*100,1)}% dari total bobot. ${a>=.6?"Model sangat reaktif terhadap bulan terakhir.":a<=.2?"Model halus dan lambat bereaksi.":"Keseimbangan antara reaktif dan halus."}`}
+wA.addEventListener("input",drawW);drawW();
+
+/* lab */
+const st={m:"hw",a:.3,b:.1,g:.3};let cur;
+const pA=document.getElementById("pA"),pB=document.getElementById("pB"),pG=document.getElementById("pG");
+function update(){st.a=+pA.value;st.b=+pB.value;st.g=+pG.value;
+ document.getElementById("oA").textContent=fmt(st.a,1);document.getElementById("oB").textContent=fmt(st.b,1);document.getElementById("oG").textContent=fmt(st.g,1);
+ document.getElementById("lB").classList.toggle("off",st.m==="ses");pB.disabled=st.m==="ses";
+ document.getElementById("lG").classList.toggle("off",st.m!=="hw");pG.disabled=st.m!=="hw";
+ document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===st.m));
+ cur=run(st.m,st.a,st.b,st.g);const e=metr(cur.fit);
+ document.getElementById("mMAE").textContent=fmt(e.mae);document.getElementById("mRMSE").textContent=fmt(e.rmse);document.getElementById("mMAPE").textContent=fmt(e.mape,1)+"%";
+ const cat=e.mape<10?"sangat baik":e.mape<20?"baik":e.mape<50?"cukup":"buruk";
+ const tot=cur.fut.reduce((s,v)=>s+v,0);
+ document.getElementById("mNote").textContent=`Kategori ${cat} (Lewis). Total ramalan 2026: ${fmt(tot)} wisman.${st.m==="ses"?" Ramalan SES datar karena tidak mengenal tren dan musim.":""}`;
+ document.getElementById("mini").style.display=st.m==="ses"?"none":"";
+ document.getElementById("miniNote").textContent=st.m==="hw"?"Indeks musim positif berarti bulan itu lebih ramai dari level. Perhatikan pola Juli yang selalu tinggi dan Februari yang selalu rendah.":st.m==="holt"?"Holt tidak punya komponen musim, sehingga grafik musim kosong.":"";
+ renderIter();charts.forEach(d=>d())}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{st.m=b.dataset.m;update()}));
+[pA,pB,pG].forEach(i=>i.addEventListener("input",update));
+document.getElementById("reset").addEventListener("click",()=>{pA.value=.3;pB.value=.1;pG.value=.3;update()});
+document.getElementById("grid").addEventListener("click",()=>{let best=null;const gs=[.1,.2,.3,.4,.5,.6,.7,.8,.9];
+ for(const a of gs)for(const b of (st.m==="ses"?[.1]:gs))for(const g of (st.m==="hw"?gs:[.1])){const e=metr(run(st.m,a,b,g).fit).mape;if(!best||e<best.e)best={e,a,b,g}}
+ pA.value=best.a;pB.value=best.b;pG.value=best.g;update()});
+
+chart("labFig",()=>({n:48,band:35.5,bandFill:"var(--sunsoft)",yf:kf,xstep:6,xl:i=>LAB[i],
+ series:[{data:[...Y,...Array(12).fill(null)],color:"var(--ink)",w:2,dots:true},{data:[...cur.fit,...Array(12).fill(null)],color:"var(--sea)",w:2.5},{data:[...Array(35).fill(null),cur.fit[35],...cur.fut],color:"var(--sun)",w:2.5,dash:true,dots:true}]}));
+const sub=k=>cur.rows?cur.rows.map(r=>r[k]??null):[];
+const pad36=(arr,start)=>{const o=Array(36).fill(null);cur.rows.forEach(r=>{o[r.t]=r[arr]??null});return o.slice(start)};
+const startT=()=>st.m==="hw"?12:1;
+chart("fL",()=>({n:36-startT(),yf:kf,xstep:6,xl:i=>LAB[i+startT()],series:[{data:pad36("L",startT()),color:"var(--sea)",w:2.5}]}));
+chart("fT",()=>({n:36-startT(),zero:true,yf:v=>(v/1000).toFixed(1)+"rb",xstep:6,xl:i=>LAB[i+startT()],series:[{data:pad36("T",startT()),color:"var(--sea)",bar:true}]}));
+chart("fS",()=>{if(st.m!=="hw")return{n:2,yf:kf,xl:()=>"",series:[{data:[0,0],color:"transparent"}]};return{n:24,zero:true,yf:kf,xstep:3,xl:i=>LAB[i+12],series:[{data:pad36("S",12),color:"var(--sun)",bar:true}]}});
+
+function renderIter(){const m=st.m;let o="<thead><tr><th>t</th><th>Bulan</th><th class='n'>Aktual Y</th><th class='n'>Ramalan F</th><th class='n'>Error</th>"+(m!=="ses"?"<th class='n'>Level L</th><th class='n'>Tren T</th>":"")+(m==="hw"?"<th class='n'>Musim S</th>":"")+"</tr></thead><tbody>";
+ for(const r of cur.rows){const f=r.f;o+=`<tr><td>${r.t+1}</td><td>${LAB[r.t]}</td><td class="n">${fmt(Y[r.t])}</td><td class="n">${f==null?"–":fmt(f,2)}</td><td class="n">${f==null?"–":fmt(Y[r.t]-f,2)}</td>`+(m!=="ses"?`<td class="n">${fmt(r.L,2)}</td><td class="n">${fmt(r.T,2)}</td>`:"")+(m==="hw"?`<td class="n">${fmt(r.S,2)}</td>`:"")+"</tr>"}
+ document.getElementById("iterTable").innerHTML=o+"</tbody>"}
+
+/* init S table */
+const L0=mean(Y.slice(0,12));
+document.getElementById("initS").innerHTML="<thead><tr><th>Bulan</th><th class='n'>Y 2023</th><th class='n'>S awal</th></tr></thead><tbody>"+BL.map((b,i)=>`<tr><td>${b}</td><td class="n">${fmt(Y[i])}</td><td class="n" style="color:${Y[i]-L0>0?"var(--sun)":"var(--sea)"}">${fmt(Y[i]-L0,2)}</td></tr>`).join("")+"</tbody>";
+
+/* evaluation */
+const evs=[["SES","α 0,3",ses(.3)],["Holt","α 0,3 · β 0,1",holt(.3,.1)],["Holt-Winters multiplikatif","α 0,3 · β 0,1 · γ 0,3",null],["Holt-Winters aditif","α 0,3 · β 0,1 · γ 0,3",base],["Holt-Winters aditif (grid search)","α 0,6 · β 0,1 · γ 0,9",hw(.6,.1,.9)]];
+const evRows=evs.map(([n,p,r])=>{const e=r?metr(r.fit):{mae:44382.82,rmse:53074.47,mape:8.2568};return{n,p,e}});
+document.getElementById("evalTable").innerHTML="<thead><tr><th>Model</th><th>Parameter</th><th class='n'>MAE</th><th class='n'>RMSE</th><th class='n'>MAPE</th></tr></thead><tbody>"+evRows.map((r,i)=>`<tr class="${i===3?"best":""}"><td>${r.n}</td><td>${r.p}</td><td class="n">${fmt(r.e.mae)}</td><td class="n">${fmt(r.e.rmse)}</td><td class="n">${fmt(r.e.mape,1)}%</td></tr>`).join("")+"</tbody>";
+document.getElementById("mapeBars").innerHTML=evRows.map((r,i)=>`<div class="wrow" style="grid-template-columns:minmax(0,150px) minmax(0,1fr) 54px"><span>${r.n.replace("Holt-Winters","HW")}</span><div><div class="wbar" style="width:${(r.e.mape/12*100).toFixed(1)}%;background:${i===3?"var(--sun)":"var(--sea)"}"></div></div><span style="text-align:right">${fmt(r.e.mape,1)}%</span></div>`).join("")+`<p class="note">Model multiplikatif dihitung di Python (MAPE 8,3%). Grid search memberi MAPE terkecil, tetapi parameter 0,3/0,1/0,3 dipakai di laporan agar hitungan manualnya mudah diikuti.</p>`;
+
+/* forecast */
+let ft="<thead><tr><th>Bulan</th><th class='n'>Aktual 2025</th><th class='n'>Ramalan 2026</th><th class='n'>Selisih</th></tr></thead><tbody>";
+base.fut.forEach((v,i)=>ft+=`<tr><td>${BL[i]}</td><td class="n">${fmt(Y[24+i])}</td><td class="n"><b>${fmt(v)}</b></td><td class="n">${(v-Y[24+i]>0?"+":"")+fmt((v/Y[24+i]-1)*100,1)}%</td></tr>`);
+ft+=`<tr><td><b>Total</b></td><td class="n"><b>${fmt(sum(2))}</b></td><td class="n"><b>${fmt(base.fut.reduce((a,b)=>a+b,0))}</b></td><td></td></tr></tbody>`;
+document.getElementById("fcTable").innerHTML=ft;
+chart("fcFig",()=>({n:12,yf:kf,xl:i=>BL[i],series:[{data:Y.slice(24),color:"var(--ink)",w:2,dots:true},{data:base.fut,color:"var(--sun)",w:3,dash:true,dots:true}],notes:[{i:6,v:base.fut[6],t:"Puncak Juli",color:"var(--sun)"}]}));
+document.getElementById("fcFig").insertAdjacentHTML("afterend","");
+
+update();
+}
+</script>
+</body>
+</html>

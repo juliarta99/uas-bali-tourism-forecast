@@ -1,0 +1,17 @@
+digraph G { graph [fontname="DejaVu Sans", fontsize=11, dpi=220, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.32];
+node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded", color="black", penwidth=1.2, margin="0.18,0.07"];
+edge  [fontname="DejaVu Sans", fontsize=10, color="black", arrowsize=0.7, penwidth=1.1]; rankdir=TB; nodesep=0.6; ranksep=0.28; splines=ortho;
+ inp [label="Nilai periode sebelumnya\nLₜ₋₁, Tₜ₋₁, Sₜ₋ₘ", style=""];
+ f [label="① Ramal: Fₜ = Lₜ₋₁ + Tₜ₋₁ + Sₜ₋ₘ"];
+ y [label="Data aktual Yₜ", shape=parallelogram, style=""];
+ e [label="Galat: eₜ = Yₜ − Fₜ"];
+ l [label="② Perbarui level: Lₜ = α(Yₜ − Sₜ₋ₘ) + (1−α)(Lₜ₋₁ + Tₜ₋₁)"];
+ t [label="③ Perbarui tren: Tₜ = β(Lₜ − Lₜ₋₁) + (1−β)Tₜ₋₁"];
+ s [label="④ Perbarui musim: Sₜ = γ(Yₜ − Lₜ) + (1−γ)Sₜ₋ₘ"];
+ c [label="Masih ada data?", shape=diamond, style="", margin="0.03,0.02"];
+ r [label="⑤ Ramal h langkah ke depan\nFₜ₊ₕ = Lₜ + hTₜ + Sₜ₋ₘ₊ₕ"];
+ inp->f->e->l->t->s->c; y->e; y:s->l;
+ c:e->inp:e [xlabel="ya: t ← t + 1 ", style=dashed, constraint=false];
+ c->r [label=" tidak"];
+ {rank=same; e; y}
+}
